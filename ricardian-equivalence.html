@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debt or Tax? — Ricardian Equivalence Simulator</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1c2333; --mute:#69728a; --line:#e3e7f0;
+    --blue:#2f6fe4; --orange:#ee8a2b; --green:#1f9d63; --red:#d6453d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+  header{padding:24px 0 6px}
+  header h1{margin:0 0 6px;font-size:1.9rem;letter-spacing:-.5px}
+  header h1 span{color:var(--blue)}
+  header p{margin:0;color:var(--mute);max-width:760px}
+  .toggle{display:inline-flex;background:#e6eaf4;border-radius:999px;padding:4px;margin-top:14px}
+  .toggle button{border:0;background:transparent;padding:8px 16px;border-radius:999px;font-size:.88rem;cursor:pointer;color:var(--mute);font-weight:600}
+  .toggle button.on{background:var(--blue);color:#fff}
+  .card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 5px rgba(20,30,60,.08);margin-top:16px}
+  .card h3{margin:0 0 4px;font-size:1.08rem}
+  .card .sub{margin:0 0 12px;color:var(--mute);font-size:.86rem}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:16px}
+  .stat{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 5px rgba(20,30,60,.08)}
+  .stat .k{font-size:.74rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)}
+  .stat .v{font-size:1.6rem;font-weight:700;margin:3px 0 1px}
+  .stat .d{font-size:.8rem;color:var(--mute)}
+  .up{color:var(--green)!important}.down{color:var(--red)!important}
+
+  canvas{width:100%;height:380px;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--mute);margin:6px 0 8px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .legend i.ln{width:18px;height:3px;border-radius:2px;vertical-align:3px}
+  .note{background:#f0f4fd;border-radius:10px;padding:11px 13px;font-size:.88rem;margin-top:8px}
+  .story{border-radius:10px;padding:14px;margin-top:12px}
+  .story h4{margin:0 0 4px;font-size:1.02rem}
+  .story p{margin:0;font-size:.92rem}
+  .calm{background:#eef1f8}.hold{background:#e3f5ec}.break{background:#fdebea}
+
+  /* Gullak meter */
+  .gul-top{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .tile{border-radius:12px;padding:12px;text-align:center}
+  .tile .e{font-size:2rem}
+  .tile .n{font-size:1.35rem;font-weight:700}
+  .tile .t{font-size:.8rem;color:var(--mute)}
+  .t1{background:#e8f6ee}.t2{background:#fdf0e2}
+  .pig{display:flex;align-items:center;gap:14px}
+  .pig .face{font-size:3.2rem;transition:transform .3s}
+  .pig .face.pop{transform:scale(1.15) rotate(-6deg)}
+  .pig .txt{flex:1}
+  .pig .txt b{display:block;font-size:1rem}
+  .pig .txt span{font-size:.86rem;color:var(--mute)}
+  .split{height:34px;border-radius:999px;background:#e9ecf4;overflow:hidden;display:flex;margin:12px 0 6px}
+  .split div{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;transition:width .45s ease}
+  .s-save{background:var(--green)}.s-spend{background:var(--orange)}
+  .split-lg{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mute)}
+
+  /* Shifters */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#f3f5fb;padding:8px 12px;border-radius:999px;font-size:.84rem;font-weight:600;cursor:pointer;color:var(--ink)}
+  .chip:hover{background:#e6ebf8}
+  .shifters{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.shifters,.gul-top{grid-template-columns:1fr}}
+  .grp{border:1px solid var(--line);border-radius:12px;padding:14px}
+  .grp h4{margin:0 0 2px;font-size:1rem}
+  .grp .gs{margin:0 0 10px;color:var(--mute);font-size:.82rem}
+  .ctl{margin-bottom:11px}
+  .ctl label{display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:3px}
+  .ctl label b{color:var(--blue)}
+  input[type=range]{width:100%;accent-color:var(--blue)}
+  .reset{width:100%;margin-top:12px;border:1px solid var(--line);background:#f3f5fb;padding:10px;border-radius:10px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .reset:hover{background:#e9edf8}
+
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--mute);font-weight:600;font-size:.78rem;text-transform:uppercase}
+  .learn ul{margin:6px 0 0 18px;padding:0;font-size:.9rem}
+  .learn code{background:#eef1f8;padding:1px 5px;border-radius:4px;font-size:.85rem}
+  footer{color:var(--mute);font-size:.8rem;padding:18px 0 28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Debt or Tax? <span>Ricardian Equivalence</span></h1>
+  <p>A two-period simulator for a Pakistani household. The government cuts your tax today and borrows the difference. Do you spend it, or do you save it for the tax bill that is coming? Everything is in PKR.</p>
+  <div class="toggle" id="tog">
+    <button data-l="0" class="on">Forward-looking households</button>
+    <button data-l="35">Mixed households</button>
+  </div>
+</header>
+
+<!-- 1. RESULTS + GRAPH FIRST -->
+<div class="stats">
+  <div class="stat"><div class="k">Consumption today</div><div class="v" id="sC">₨ 0</div><div class="d" id="sCd">no change yet</div></div>
+  <div class="stat"><div class="k">Private saving</div><div class="v" id="sP">₨ 0</div><div class="d" id="sPd">no change yet</div></div>
+  <div class="stat"><div class="k">National saving</div><div class="v" id="sN">₨ 0</div><div class="d" id="sNd">no change yet</div></div>
+  <div class="stat"><div class="k">Equivalence</div><div class="v" id="sE">—</div><div class="d" id="sEd">holds / breaks</div></div>
+</div>
+
+<div class="card">
+  <h3>Your lifetime budget line</h3>
+  <p class="sub">Consumption today vs consumption next period, in PKR '000 per month.</p>
+  <div class="legend">
+    <span><i class="ln" style="background:#2f6fe4"></i>Budget line</span>
+    <span><i style="background:#9aa4bd"></i>Before tax cut</span>
+    <span><i style="background:#ee8a2b"></i>After tax cut</span>
+    <span><i style="background:#fff;border:2px solid #444"></i>Income point (Y−T)</span>
+    <span><i style="background:#444"></i>Consumption choice</span>
+  </div>
+  <canvas id="chart"></canvas>
+  <div class="note"><b>Reading the graph:</b> the blue line is everything the household can afford over its lifetime. A debt-financed tax cut slides your income point along the line, but the line itself does not move, because the extra tax tomorrow cancels the extra cash today.</div>
+  <div class="story calm" id="story"><h4>All calm on the budget front</h4><p>Raise the tax cut below to see how households react.</p></div>
+</div>
+
+<!-- 2. CREATIVE: GULLAK METER -->
+<div class="card">
+  <h3>The Gullak meter</h3>
+  <p class="sub">Follow the tax relief: how much goes into the gullak (piggy bank) and how much is spent at the bazaar?</p>
+  <div class="gul-top">
+    <div class="tile t1"><div class="e">💸</div><div class="n" id="gRel">₨ 0k</div><div class="t">tax relief you receive today</div></div>
+    <div class="tile t2"><div class="e">🧾</div><div class="n" id="gBill">₨ 0k</div><div class="t">tax bill arriving next period</div></div>
+  </div>
+  <div class="pig">
+    <div class="txt"><b id="pigT">Gullak is waiting</b><span id="pigS">Add a tax cut and watch where the money goes.</span></div>
+  </div>
+  <div class="split"><div class="s-save" id="bSave" style="width:0%"></div><div class="s-spend" id="bSpend" style="width:0%"></div></div>
+  <div class="split-lg"><span>Saved for the tax bill</span><span>Spent at the bazaar</span></div>
+</div>
+
+<!-- 3. SHIFTERS -->
+<div class="card">
+  <h3>Shifters</h3>
+  <p class="sub">Pick a scenario, or move the sliders yourself.</p>
+  <div class="chips">
+    <button class="chip" onclick="scenario('pure')">🧠 Everyone plans ahead</button>
+    <button class="chip" onclick="scenario('bazaar')">🛒 Bazaar economy (35% live day to day)</button>
+    <button class="chip" onclick="scenario('crunch')">🏦 Credit crunch (75% cannot borrow)</button>
+    <button class="chip" onclick="scenario('big')">📈 Big deficit, high interest rate</button>
+  </div>
+  <div class="shifters">
+    <div class="grp">
+      <h4>🏠 Household shifters</h4>
+      <p class="gs">Average Rawalpindi household, PKR '000 per month.</p>
+      <div class="ctl"><label>Income today (Y₁) <b id="vY1"></b></label><input type="range" id="Y1" min="50" max="200" step="1" value="100"></div>
+      <div class="ctl"><label>Income next period (Y₂) <b id="vY2"></b></label><input type="range" id="Y2" min="50" max="250" step="1" value="110"></div>
+      <div class="ctl"><label>Patience β <b id="vb"></b></label><input type="range" id="b" min="0.5" max="1" step="0.01" value="0.95"></div>
+      <div class="ctl"><label>Hand-to-mouth households (λ) <b id="vL"></b></label><input type="range" id="L" min="0" max="100" step="5" value="0"></div>
+    </div>
+    <div class="grp">
+      <h4>🏛️ Government shifters</h4>
+      <p class="gs">What the state spends, borrows and repays.</p>
+      <div class="ctl"><label>Spending today (G₁) <b id="vG1"></b></label><input type="range" id="G1" min="0" max="50" step="1" value="20"></div>
+      <div class="ctl"><label>Spending next period (G₂) <b id="vG2"></b></label><input type="range" id="G2" min="0" max="60" step="1" value="20"></div>
+      <div class="ctl"><label>Real interest rate (r) <b id="vr"></b></label><input type="range" id="r" min="0" max="15" step="0.5" value="5"></div>
+      <div class="ctl"><label>Tax cut today (ΔT), paid by debt <b id="vD"></b></label><input type="range" id="D" min="0" max="30" step="1" value="0"></div>
+    </div>
+  </div>
+  <button class="reset" id="reset">Reset all shifters</button>
+</div>
+
+<div class="card">
+  <h3>Before vs after</h3>
+  <table>
+    <thead><tr><th>Variable</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="card learn">
+  <h3>How the model works</h3>
+  <ul>
+    <li><b>Household:</b> maximises <code>ln C₁ + β ln C₂</code> subject to <code>C₁ + C₂/(1+r) = (Y₁−T₁) + (Y₂−T₂)/(1+r)</code>, so <code>C₁ = W/(1+β)</code>.</li>
+    <li><b>Government:</b> <code>T₁ = G₁ − ΔT</code> and <code>T₂ = G₂ + ΔT(1+r)</code>. The present value of taxes always equals the present value of spending.</li>
+    <li><b>Result:</b> lifetime wealth W does not change, so consumption and national saving do not change. Private saving rises by exactly ΔT, offsetting public saving.</li>
+    <li><b>Hand-to-mouth (λ):</b> these households cannot borrow, so they spend all current after-tax income. That is why the theory fails in practice.</li>
+  </ul>
+</div>
+
+<footer>Model: two-period life-cycle consumer with log utility (Barro 1974, building on Ricardo). Quantities in PKR '000 per month. A teaching simulator — not real data.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ids=['Y1','Y2','b','L','G1','G2','r','D'];
+const defaults={Y1:100,Y2:110,b:0.95,L:0,G1:20,G2:20,r:5,D:0};
+
+function compute(p,D){
+  const r=p.r/100, lam=p.L/100;
+  const T1=p.G1-D, T2=p.G2+D*(1+r);
+  const e1=p.Y1-T1, e2=p.Y2-T2;
+  const W=e1+e2/(1+r);
+  const C1R=W/(1+p.b);
+  const C1=(1-lam)*C1R+lam*e1;
+  const C2R=(1+r)*(e1-C1R)+e2;
+  const C2=(1-lam)*C2R+lam*e2;
+  const Sp=e1-C1, Sg=T1-p.G1;
+  return {T1,T2,e1,e2,W,C1,C2,Sp,Sg,S:Sp+Sg};
+}
+const read=()=>{const p={};ids.forEach(i=>p[i]=parseFloat($(i).value));return p};
+const f=x=>(Math.abs(x)<0.005?0:x).toFixed(1);
+const money=x=>'₨ '+f(x)+'k';
+const delta=x=>Math.abs(x)<0.005?'no change':(x>0?'+':'−')+'₨ '+Math.abs(x).toFixed(1)+'k';
+function setDelta(el,x){el.textContent=delta(x);el.className='d '+(Math.abs(x)<0.005?'':(x>0?'up':'down'))}
+
+function update(){
+  const p=read();
+  $('vY1').textContent='₨ '+p.Y1+'k';$('vY2').textContent='₨ '+p.Y2+'k';
+  $('vb').textContent=p.b.toFixed(2);$('vL').textContent=p.L+'%';
+  $('vG1').textContent='₨ '+p.G1+'k';$('vG2').textContent='₨ '+p.G2+'k';
+  $('vr').textContent=p.r+'%';$('vD').textContent='₨ '+p.D+'k';
+  document.querySelectorAll('#tog button').forEach(b=>b.classList.toggle('on',(+b.dataset.l===0)===(p.L===0)));
+
+  const A=compute(p,0), B=compute(p,p.D);
+  $('sC').textContent=money(B.C1);setDelta($('sCd'),B.C1-A.C1);
+  $('sP').textContent=money(B.Sp);setDelta($('sPd'),B.Sp-A.Sp);
+  $('sN').textContent=money(B.S);setDelta($('sNd'),B.S-A.S);
+
+  const dC=B.C1-A.C1, dS=B.S-A.S, st=$('story'), se=$('sE'), sed=$('sEd');
+  if(p.D===0){
+    se.textContent='—';se.className='v';sed.textContent='no tax cut yet';
+    st.className='story calm';
+    st.innerHTML='<h4>All calm on the budget front</h4><p>Raise the tax cut below to see how households react.</p>';
+  }else if(Math.abs(dC)<0.01&&Math.abs(dS)<0.01){
+    se.textContent='Holds';se.className='v up';sed.textContent='spending unchanged';
+    st.className='story hold';
+    st.innerHTML=`<h4>Households see through the tax cut</h4><p>They save the extra ₨ ${p.D}k because they know taxes of ₨ ${(p.D*(1+p.r/100)).toFixed(1)}k are coming next period. Private saving rises by ₨ ${f(B.Sp-A.Sp)}k, exactly cancelling the government's fall in saving, so national saving stays at ₨ ${f(B.S)}k.</p>`;
+  }else{
+    se.textContent='Breaks';se.className='v down';sed.textContent='spending rises';
+    st.className='story break';
+    st.innerHTML=`<h4>The tax cut works like a stimulus</h4><p>Hand-to-mouth households cannot borrow, so they spend their tax cut. Consumption rises by ₨ ${f(dC)}k and national saving falls by ₨ ${f(-dS)}k. In a closed economy this pushes interest rates up and crowds out investment; in an open economy like Pakistan it widens the current account deficit.</p>`;
+  }
+
+  gullak(p,A,B);
+
+  const rows=[['Tax today T₁',A.T1,B.T1],['Tax next period T₂',A.T2,B.T2],['Lifetime wealth W',A.W,B.W],
+    ['Consumption C₁',A.C1,B.C1],['Consumption C₂',A.C2,B.C2],['Private saving',A.Sp,B.Sp],['Public saving',A.Sg,B.Sg],['National saving',A.S,B.S]];
+  $('tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${f(r[1])}</td><td>${f(r[2])}</td><td>${(r[2]-r[1]>0.004?'+':'')+f(r[2]-r[1])}</td></tr>`).join('');
+
+  draw(p,A,B);
+}
+
+let lastFace='';
+function gullak(p,A,B){
+  const rel=p.D, bill=p.D*(1+p.r/100);
+  $('gRel').textContent='₨ '+f(rel)+'k';$('gBill').textContent='₨ '+f(bill)+'k';
+  let save=0,spend=0;
+  if(rel>0){
+    save=Math.max(0,Math.min(1,(B.Sp-A.Sp)/rel));
+    spend=Math.max(0,Math.min(1,(B.C1-A.C1)/rel));
+  }
+  const bs=$('bSave'),bp=$('bSpend');
+  bs.style.width=(save*100)+'%';bp.style.width=(spend*100)+'%';
+  bs.textContent=save>0.12?Math.round(save*100)+'%':'';
+  bp.textContent=spend>0.12?Math.round(spend*100)+'%':'';
+  let face='🐷',t='Gullak is waiting',s='Add a tax cut and watch where the money goes.';
+  if(rel>0){
+    if(spend<0.01){face='🧠';t='Smart saver';s='Everything goes into the gullak, because the tax bill is already priced in.'}
+    else if(spend<0.5){face='🤔';t='Mostly careful';s='Some households save, but the hand-to-mouth group heads to the bazaar.'}
+    else{face='🛍️';t='Bazaar day!';s='Most of the relief is spent today and the future tax bill is ignored.'}
+  }
+  $('pigT').textContent=t;$('pigS').textContent=s;
+}
+
+function draw(p,A,B){
+  const c=$('chart'),dpr=window.devicePixelRatio||1;
+  const w=c.clientWidth,h=c.clientHeight;
+  c.width=w*dpr;c.height=h*dpr;
+  const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+  const r=p.r/100,W=A.W;
+  const xs=[0,W,A.e1,B.e1,A.C1,B.C1], ys=[0,(1+r)*W,A.e2,B.e2,A.C2,B.C2];
+  const xmax=Math.max(...xs)*1.1, ymax=Math.max(...ys)*1.1;
+  const xmin=Math.min(0,...xs)*1.1, ymin=Math.min(0,...ys)*1.1;
+  const L=54,R=16,T=14,Bt=44;
+  const X=v=>L+(w-L-R)*(v-xmin)/(xmax-xmin);
+  const Y=v=>T+(h-T-Bt)*(ymax-v)/(ymax-ymin);
+  ctx.font='12px system-ui';ctx.fillStyle='#69728a';ctx.strokeStyle='#e3e7f0';ctx.lineWidth=1;
+  const sx=nice((xmax-xmin)/6), sy=nice((ymax-ymin)/6);
+  for(let t=Math.ceil(xmin/sx)*sx;t<=xmax;t+=sx){ctx.beginPath();ctx.moveTo(X(t),T);ctx.lineTo(X(t),h-Bt);ctx.stroke();ctx.textAlign='center';ctx.fillText(t.toFixed(0),X(t),h-Bt+16)}
+  for(let t=Math.ceil(ymin/sy)*sy;t<=ymax;t+=sy){ctx.beginPath();ctx.moveTo(L,Y(t));ctx.lineTo(w-R,Y(t));ctx.stroke();ctx.textAlign='right';ctx.fillText(t.toFixed(0),L-6,Y(t)+4)}
+  ctx.strokeStyle='#1c2333';ctx.beginPath();ctx.moveTo(X(0),T);ctx.lineTo(X(0),h-Bt);ctx.moveTo(L,Y(0));ctx.lineTo(w-R,Y(0));ctx.stroke();
+  ctx.fillStyle='#1c2333';ctx.textAlign='center';ctx.fillText("Consumption today C₁ (₨ '000)",(L+w-R)/2,h-8);
+  ctx.save();ctx.translate(13,(T+h-Bt)/2);ctx.rotate(-Math.PI/2);ctx.fillText("Consumption next period C₂ (₨ '000)",0,0);ctx.restore();
+
+  ctx.strokeStyle='#2f6fe4';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(X(xmin),Y((1+r)*(W-xmin)));ctx.lineTo(X(xmax),Y((1+r)*(W-xmax)));ctx.stroke();
+
+  if(p.D>0)arrow(ctx,X(A.C1),Y(A.C2),X(B.C1),Y(B.C2),'#ee8a2b');
+  hollow(ctx,X(A.e1),Y(A.e2),'#9aa4bd');
+  if(p.D>0)hollow(ctx,X(B.e1),Y(B.e2),'#ee8a2b');
+  dot(ctx,X(A.C1),Y(A.C2),'#9aa4bd');
+  if(p.D>0)dot(ctx,X(B.C1),Y(B.C2),'#ee8a2b');
+}
+function dot(ctx,x,y,col){ctx.fillStyle=col;ctx.strokeStyle='#444';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.stroke()}
+function hollow(ctx,x,y,col){ctx.fillStyle='#fff';ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.stroke()}
+function arrow(ctx,x1,y1,x2,y2,col){
+  if(Math.hypot(x2-x1,y2-y1)<4)return;
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
+}
+function nice(raw){const p=Math.pow(10,Math.floor(Math.log10(raw||1))),f=raw/p;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+
+function scenario(n){
+  ids.forEach(i=>$(i).value=defaults[i]);
+  if(n==='pure'){$('D').value=15;$('L').value=0}
+  if(n==='bazaar'){$('D').value=15;$('L').value=35}
+  if(n==='crunch'){$('D').value=20;$('L').value=75}
+  if(n==='big'){$('D').value=25;$('L').value=0;$('r').value=12;$('G2').value=30}
+  update();
+}
+
+ids.forEach(i=>$(i).addEventListener('input',update));
+document.querySelectorAll('#tog button').forEach(b=>b.addEventListener('click',()=>{
+  $('L').value=b.dataset.l; if(+$('D').value===0)$('D').value=10; update();
+}));
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defaults[i]);update()});
+window.addEventListener('resize',update);
+update();
+</script>
+</body>
+</html>
